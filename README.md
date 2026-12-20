@@ -4,7 +4,7 @@
 
 A small native macOS menu bar utility that maps the DJI Mic Mini 2 transmitter button to Codex dictation.
 
-**Status:** local prototype. Build, receiver connection, physical button events, Codex in-app dictation start/stop, and recovery after an empty transcript have been verified on macOS 27.3. Nonempty transcription into Codex and manual third-click submission have also been confirmed end-to-end. The latest build passed a further manual three-click submission. Automatic sending and the particular refocus-retry branch still require physical verification.
+**Status:** local prototype. Build, receiver connection, physical button events, Codex in-app dictation start/stop, and recovery after an empty transcript have been verified on macOS 27.3. Nonempty transcription into Codex and manual third-click submission have also been confirmed end-to-end. The latest build passed repeated manual three-click submissions and automatic two-click submission, including the asynchronous composer refocus retry.
 
 ## Setup
 
