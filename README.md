@@ -4,7 +4,7 @@
 
 A small native macOS menu bar utility that maps the DJI Mic Mini 2 transmitter button to Codex dictation.
 
-**Status:** local prototype. Build, receiver connection, physical button events, Codex in-app dictation start/stop, and recovery after an empty transcript have been verified on macOS 27.3. Nonempty transcription into Codex and manual third-click submission have also been confirmed end-to-end. The latest build passed repeated manual three-click submissions and automatic two-click submission, including the asynchronous composer refocus retry.
+**Status:** local prototype. Build, receiver connection, physical button events, Codex in-app dictation start/stop, and recovery after an empty transcript have been verified on macOS 27.3. Nonempty transcription into Codex and manual third-click submission have also been confirmed end-to-end. The local prototype passed repeated manual three-click submissions and automatic two-click submission, including the asynchronous composer refocus retry. The v0.1.1 GitHub Actions DMG was also downloaded, installed after resetting the app’s own permissions and settings, and successfully used for first-run approval and a three-click submission on macOS 27.3.
 
 ## Download
 
@@ -18,7 +18,7 @@ The current preview is locally/ad-hoc signed and has not been Apple-notarized. O
 2. Open Mic2Codex. The first-run **Permission setup** window requests Input Monitoring and Codex app control and shows both authorization states. If macOS sends you to System Settings, approve the requested permissions there. On macOS 27.3, use Privacy & Security → System & App Protection Override → + → Mic2Codex → Choose Apps → ChatGPT.
 3. If macOS requests a restart, use the system's Quit & Reopen option or the setup window's Restart Mic2Codex button. Mapping enables automatically once both permissions are approved.
 4. In ChatGPT/Codex Settings → Keyboard Shortcuts, check the app-scoped **Dictation** command (default Command+Shift+D). A compatible custom binding is read from the local Codex keybindings file.
-5. Choose a Codex conversation. Use the menu bar to switch between manual three-click and auto-send modes.
+5. Choose a Codex conversation. Under **Send mode** in the menu bar choose **Manual send — 3 clicks** or **Auto-send — 2 clicks**. The selected mode has a checkmark. Change modes while the app is Ready.
 
 The OS requires the user to approve permissions; the app checks and guides the process in one setup window.
 

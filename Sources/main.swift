@@ -126,7 +126,8 @@ final class App: NSObject, NSApplicationDelegate {
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let stateItem = NSMenuItem()
     private let connectionItem = NSMenuItem()
-    private let modeItem = NSMenuItem()
+    private let manualModeItem = NSMenuItem(title: "Manual send — 3 clicks", action: nil, keyEquivalent: "")
+    private let autoModeItem = NSMenuItem(title: "Auto-send — 2 clicks", action: nil, keyEquivalent: "")
     private let shortcutItem = NSMenuItem()
     private let enabledItem = NSMenuItem()
     private let diagnosticItem = NSMenuItem()
@@ -189,6 +190,7 @@ final class App: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         let menu = NSMenu()
+        menu.autoenablesItems = false
         stateItem.isEnabled = false
         connectionItem.isEnabled = false
         menu.addItem(stateItem)
@@ -196,7 +198,13 @@ final class App: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         add(enabledItem, action: #selector(toggleEnabled), to: menu)
         add(diagnosticItem, action: #selector(toggleDiagnostic), to: menu)
-        add(modeItem, action: #selector(toggleMode), to: menu)
+        menu.addItem(.separator())
+        let modeHeading = NSMenuItem(title: "Send mode", action: nil, keyEquivalent: "")
+        modeHeading.isEnabled = false
+        menu.addItem(modeHeading)
+        add(manualModeItem, action: #selector(selectManualMode), to: menu)
+        add(autoModeItem, action: #selector(selectAutoMode), to: menu)
+        menu.addItem(.separator())
         add(shortcutItem, action: #selector(configureShortcut), to: menu)
         add(NSMenuItem(title: "Reset / cancel session", action: nil, keyEquivalent: ""), action: #selector(reset), to: menu)
         add(NSMenuItem(title: "Permission setup…", action: nil, keyEquivalent: ""), action: #selector(permissions), to: menu)
@@ -240,7 +248,10 @@ final class App: NSObject, NSApplicationDelegate {
         connectionItem.title = connected ? "DJI receiver ready" : "DJI receiver unavailable"
         diagnosticItem.title = diagnosticOnly ? "✓ Button test only" : "Button test only"
         enabledItem.title = enabled ? "Disable mapping" : "Enable mapping"
-        modeItem.title = autoSend ? "✓ Auto-send on stop" : "Manual send (third click)"
+        manualModeItem.state = autoSend ? .off : .on
+        autoModeItem.state = autoSend ? .on : .off
+        manualModeItem.isEnabled = phase == .idle
+        autoModeItem.isEnabled = phase == .idle
         shortcutItem.title = "Dictation shortcut: " + shortcutText
     }
 
@@ -277,9 +288,13 @@ final class App: NSObject, NSApplicationDelegate {
         logger.notice("Button test mode: \(self.diagnosticOnly)")
     }
 
-    @objc private func toggleMode() {
+    @objc private func selectManualMode() { setSendMode(automatic: false) }
+
+    @objc private func selectAutoMode() { setSendMode(automatic: true) }
+
+    private func setSendMode(automatic: Bool) {
         guard phase == .idle else { return }
-        autoSend.toggle()
+        autoSend = automatic
         UserDefaults.standard.set(autoSend, forKey: "autoSend")
         refresh()
     }
