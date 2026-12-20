@@ -6,13 +6,21 @@ A small native macOS menu bar utility that maps the DJI Mic Mini 2 transmitter b
 
 **Status:** local prototype. Build, receiver connection, physical button events, Codex in-app dictation start/stop, and recovery after an empty transcript have been verified on macOS 27.3. Nonempty transcription into Codex and manual third-click submission have also been confirmed end-to-end. The latest build passed repeated manual three-click submissions and automatic two-click submission, including the asynchronous composer refocus retry.
 
+## Download
+
+Download the Apple silicon DMG from [GitHub Releases](https://github.com/taylor-xy0827/mic2codex/releases). Open the disk image and drag Mic2Codex into Applications.
+
+The current preview is locally/ad-hoc signed and has not been Apple-notarized. On a new Mac, Gatekeeper may ask you to approve opening it through Privacy & Security. Open it only if you trust the source.
+
 ## Setup
 
 1. Connect the DJI USB-C receiver and pair the transmitter.
-2. In ChatGPT/Codex Settings → Keyboard Shortcuts, check the app-scoped **Dictation** command (the current app defaults to Command+Shift+D). Mic2Codex can read a compatible custom binding from the local Codex keybindings file.
-3. Build with Xcode Command Line Tools using `./build.sh`, then open `build/Mic2Codex.app`.
-4. In the Mic2Codex menu, choose Grant permissions and enable Input Monitoring and app control for Mic2Codex. On macOS 27.3, grant access in Privacy & Security → System & App Protection Override → Choose Apps → ChatGPT only. On older macOS versions use Accessibility. Restart if macOS requests it.
-5. Choose Enable mapping; select the current Codex conversation and focus its composer.
+2. Open Mic2Codex. The first-run **Permission setup** window requests Input Monitoring and Codex app control and shows both authorization states. If macOS sends you to System Settings, approve the requested permissions there. On macOS 27.3, use Privacy & Security → System & App Protection Override → + → Mic2Codex → Choose Apps → ChatGPT.
+3. If macOS requests a restart, use the system's Quit & Reopen option or the setup window's Restart Mic2Codex button. Mapping enables automatically once both permissions are approved.
+4. In ChatGPT/Codex Settings → Keyboard Shortcuts, check the app-scoped **Dictation** command (default Command+Shift+D). A compatible custom binding is read from the local Codex keybindings file.
+5. Choose a Codex conversation. Use the menu bar to switch between manual three-click and auto-send modes.
+
+The OS requires the user to approve permissions; the app checks and guides the process in one setup window.
 
 ## Workflow
 
@@ -26,12 +34,15 @@ The app activates Codex even when another app is frontmost. It sends the app-sco
 
 The receiver is matched by its USB vendor/product and consumer-control usage; microphone audio remains available for Codex. Bluetooth-only mode is outside the MVP. Physical long holds are reserved for device pairing. Rapid double-clicking the DJI linking button can switch the transmitter to Bluetooth mode; space clicks apart. If the transmitter flashes blue, double-click its linking button to return to receiver mode, or re-pair it with the receiver. A solid green status LED indicates the receiver link.
 
-## Build
+## Build and package
 
 ```sh
 ./build.sh
 open build/Mic2Codex.app
+./package.sh
 ```
+
+GitHub Actions → Build macOS DMG → Run workflow builds the Apple silicon DMG on a hosted macOS runner and publishes it as a downloadable artifact. Provide an existing release tag to attach the DMG to that release. Pushing a version tag such as `v0.1.1` also starts the packaging and release workflow.
 
 The app and menu-bar icons are generated locally from the original artwork in `Assets/GenerateIcons.swift`. The local build is ad-hoc signed. macOS may retain an invalid Input Monitoring entry after each rebuild; remove the Mic2Codex entry and add the current app bundle again. See [research](docs/research.md) and [design](docs/design.md).
 

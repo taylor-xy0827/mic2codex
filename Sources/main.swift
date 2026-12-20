@@ -120,6 +120,9 @@ struct Shortcut {
 final class App: NSObject, NSApplicationDelegate {
     enum Phase: String { case idle = "Ready", activating = "Opening Codex", recording = "Listening", transcribing = "Transcribing", pending = "Ready to send", sending = "Sending" }
     private let receiver = Receiver()
+    private lazy var permissionSetup = PermissionSetup { [weak self] in
+        self?.enableMapping()
+    }
     private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let stateItem = NSMenuItem()
     private let connectionItem = NSMenuItem()
@@ -196,7 +199,7 @@ final class App: NSObject, NSApplicationDelegate {
         add(modeItem, action: #selector(toggleMode), to: menu)
         add(shortcutItem, action: #selector(configureShortcut), to: menu)
         add(NSMenuItem(title: "Reset / cancel session", action: nil, keyEquivalent: ""), action: #selector(reset), to: menu)
-        add(NSMenuItem(title: "Grant permissions", action: nil, keyEquivalent: ""), action: #selector(permissions), to: menu)
+        add(NSMenuItem(title: "Permission setup…", action: nil, keyEquivalent: ""), action: #selector(permissions), to: menu)
         menu.addItem(.separator())
         add(NSMenuItem(title: "Quit Mic2Codex", action: nil, keyEquivalent: "q"), action: #selector(quit), to: menu)
         status.menu = menu
@@ -206,10 +209,12 @@ final class App: NSObject, NSApplicationDelegate {
             if !value { self?.reset() }
         }
         refresh()
-        if UserDefaults.standard.bool(forKey: "mappingEnabled"), CGPreflightListenEventAccess() {
-            enabled = true
-            receiver.start()
-            logger.notice("Restored enabled mapping on launch")
+        if UserDefaults.standard.object(forKey: "mappingEnabled") as? Bool != false {
+            if Permissions.ready {
+                enableMapping()
+            } else {
+                permissionSetup.show()
+            }
         }
     }
 
@@ -240,9 +245,16 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     @objc private func permissions() {
-        _ = CGRequestListenEventAccess()
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(options)
+        UserDefaults.standard.set(true, forKey: "mappingEnabled")
+        permissionSetup.show()
+    }
+
+    private func enableMapping() {
+        guard !enabled, Permissions.inputGranted, diagnosticOnly || Permissions.controlGranted() else { return }
+        enabled = true
+        UserDefaults.standard.set(true, forKey: "mappingEnabled")
+        receiver.start()
+        logger.notice("Enabled mapping with approved permissions")
     }
 
     @objc private func toggleEnabled() {
@@ -251,27 +263,10 @@ final class App: NSObject, NSApplicationDelegate {
             receiver.stop()
             enabled = false
             UserDefaults.standard.set(false, forKey: "mappingEnabled")
+        } else if Permissions.inputGranted && (diagnosticOnly || Permissions.controlGranted()) {
+            enableMapping()
         } else {
-            let inputGranted = CGPreflightListenEventAccess()
-            let axGranted = AXIsProcessTrusted()
-            logger.notice("Enable mapping: input=\(inputGranted), accessibility=\(axGranted), post=\(CGPreflightPostEventAccess())")
-            guard inputGranted else {
-                permissions()
-                let alert = NSAlert()
-                alert.messageText = "Input Monitoring required"
-                alert.informativeText = "Open Privacy & Security → Input Monitoring. If Mic2Codex is already enabled after a rebuild, remove its permission entry, add this app again, then restart Mic2Codex."
-                alert.addButton(withTitle: "Open Settings")
-                alert.addButton(withTitle: "Close")
-                NSApp.activate(ignoringOtherApps: true)
-                if alert.runModal() == .alertFirstButtonReturn,
-                   let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
-                    NSWorkspace.shared.open(url)
-                }
-                return
-            }
-            enabled = true
-            UserDefaults.standard.set(true, forKey: "mappingEnabled")
-            receiver.start()
+            permissions()
         }
     }
 
