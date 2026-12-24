@@ -374,14 +374,12 @@ final class App: NSObject, NSApplicationDelegate {
                     self?.reset()
                     return
                 }
-                self.originalWindow = self.axElement(self.axApp(app), kAXFocusedWindowAttribute)
-                self.originalComposer = self.findComposer(app)
-                self.originalText = self.originalComposer.flatMap { self.textValue($0) }
-                logger.notice("Codex composer readable: \(self.originalText != nil)")
-                self.recordingStartedAt = Date()
-                shortcut.tap(pid: app.processIdentifier)
-                logger.notice("Posted app-scoped dictation shortcut to Codex")
-                self.phase = .recording
+                // Electron can expose the web content on demand after an AXRole query.
+                let root = self.axApp(app)
+                let role = self.axValue(root, kAXRoleAttribute) as? String
+                logger.notice("Codex application AXRole: \(role ?? "unavailable", privacy: .public)")
+                self.originalWindow = self.axElement(root, kAXFocusedWindowAttribute)
+                self.waitForComposer(app, shortcut: shortcut, until: .now() + 2)
             }
         case .recording:
             guard let target else { reset(); return }
@@ -406,6 +404,36 @@ final class App: NSObject, NSApplicationDelegate {
         case .activating, .sending:
             break
         }
+    }
+
+    private func waitForComposer(_ app: NSRunningApplication, shortcut: Shortcut, until limit: DispatchTime) {
+        guard phase == .activating, target?.processIdentifier == app.processIdentifier else { return }
+        guard !app.isTerminated, sameWindow(app),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier else {
+            reset()
+            return
+        }
+        guard let composer = findComposer(app), let text = textValue(composer) else {
+            guard DispatchTime.now() < limit else {
+                logger.notice("Codex composer unavailable after AXRole query; cancelled before dictation")
+                reset()
+                NSSound.beep()
+                return
+            }
+            let item = DispatchWorkItem { [weak self] in
+                self?.waitForComposer(app, shortcut: shortcut, until: limit)
+            }
+            work = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: item)
+            return
+        }
+        originalComposer = composer
+        originalText = text
+        logger.notice("Codex composer readable: true")
+        recordingStartedAt = Date()
+        shortcut.tap(pid: app.processIdentifier)
+        logger.notice("Posted app-scoped dictation shortcut to Codex")
+        phase = .recording
     }
 
     private func textValue(_ element: AXUIElement) -> String? {
